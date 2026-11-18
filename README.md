@@ -210,6 +210,21 @@ Coffee's display setting. With Coffee off, macOS owns idle display sleep and
 locking, and the table above says when the Mac sleeps.
 The controller does not run an independent inactivity timer.
 
+**Open issue: T3 Code can keep the screen on, so the Mac never idle-sleeps.**
+T3 Code's preview browser takes Chromium's "Capturing" display-sleep lock while
+it screenshots, streams or records a page. It usually lets go within seconds,
+but sometimes never does: on 17 and 18 November 2026 (T3 Code 0.1.9) one was
+held for 19.5 hours, and the next was still held more than four hours later.
+While it is held, the screens never turn off after the configured window, so
+the session doesn't lock on idle and rows 7, 8 and 15 never sleep. Closing the
+lid without a monitor still locks and blanks the displays, and in row 16 still
+sleeps the Mac. `pmset -g assertions` shows the lock as
+`NoDisplaySleepAssertion named: "Capturing"` held by T3 Code (Beta). T3 Code
+has no setting for it, macOS lets no other process release it, and T3 Code's
+signed app can't be patched, so the fix belongs to T3 Code. Until then,
+quitting and reopening T3 Code releases the lock. The controller deliberately
+does not work around it.
+
 Configure **AlDente → Settings → Battery Care** as follows:
 
 - **Charge Limit: 80%** (or the limit you choose later).
