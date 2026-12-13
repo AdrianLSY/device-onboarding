@@ -145,13 +145,23 @@ On macOS and Windows, the `easyeda2kicad.sh` tweak installs
 [easyeda2kicad](https://github.com/uPesy/easyeda2kicad.py), pinned to 1.0.1, as a
 uv tool (`brew/uv.sh`, `winget/astral-sh.uv.sh`), the way `graphify.sh` installs
 graphify. Rooftop's `kicad-design` skill runs it to fetch a part's symbol,
-footprint and 3D model from LCSC by its C number. The command goes into
-`~/.local/bin`: the macOS zsh config (`macos/zsh/.zshrc`) puts that folder on
-PATH, the Linux fish config already does, and on Windows the tweak runs
-`uv tool update-shell`. Linux has no tweak, because the KiCad tooling it serves
+footprint and 3D model from LCSC by its C number into one shared library,
+`easyeda2kicad --full --lcsc_id=C14663 --output ~/Documents/KiCad/easyeda2kicad/easyeda2kicad`.
+The command goes into `~/.local/bin`: the macOS zsh config (`macos/zsh/.zshrc`)
+puts that folder on PATH, the Linux fish config already does, and on Windows the
+tweak runs `uv tool update-shell`. Linux has no tweak, because the KiCad tooling it serves
 supports only macOS and Windows. A re-run with 1.0.1 installed changes nothing,
 and `bash macos/setup/tweak/easyeda2kicad.sh --remove` uninstalls it (the
 libraries it wrote stay).
+
+KiCad writes its global symbol and footprint library tables only the first time
+you open it, and until then the `kicad` server finds no libraries. On macOS and
+Windows the `kicad-libraries.sh` tweak writes them: a missing table gets what
+KiCad writes when you accept its default, plus the shared `easyeda2kicad`
+library in `~/Documents/KiCad/easyeda2kicad/`, which it creates empty if needed.
+A table you already have only gains the `easyeda2kicad` line, and the old file
+is kept as `<table>.bak.<timestamp>`; one that already lists it is left alone.
+Restart any open KiCad window to see the change.
 
 ### BetterDisplay Pro color mode (macOS)
 
