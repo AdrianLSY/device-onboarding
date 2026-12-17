@@ -504,9 +504,114 @@ func registryProperties(_ className: String, keys: [String]) -> [String: Bool] {
     return result
 }
 
+// Raycast Coffee is the only keep-awake override. Coffee's caffeinate is a child
+// of Raycast Backend, a node runtime kept outside the app bundle, whose parent is
+// the Raycast app. A caffeinate another app starts, such as the one Claude Code
+// holds while it works, still blocks idle sleep by itself but is not Coffee.
+let raycastBundleID = "com.raycast.macos"
+
+enum ExecutablePath: Equatable {
+    case path(String)
+    case exited
+    case unreadable
+}
+
+// KERN_PROCARGS2 holds argc, the path the process was started from, NUL
+// padding, then argv. It stays readable after that file is deleted.
+func processArguments(_ pid: pid_t) -> (executable: String, argv: [String])? {
+    var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
+    var size = 0
+    guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > MemoryLayout<Int32>.size else { return nil }
+    var buffer = [UInt8](repeating: 0, count: size)
+    guard sysctl(&mib, 3, &buffer, &size, nil, 0) == 0, size > MemoryLayout<Int32>.size else { return nil }
+    let argc = Int(buffer.withUnsafeBytes { $0.load(as: Int32.self) })
+    var index = MemoryLayout<Int32>.size
+    func string() -> String? {
+        guard index < size, let end = buffer[index..<size].firstIndex(of: 0) else { return nil }
+        defer { index = end + 1 }
+        return String(decoding: buffer[index..<end], as: UTF8.self)
+    }
+    guard let executable = string(), !executable.isEmpty else { return nil }
+    while index < size && buffer[index] == 0 { index += 1 }
+    var argv: [String] = []
+    while argv.count < argc, let argument = string() { argv.append(argument) }
+    return argv.count == argc ? (executable, argv) : nil
+}
+
+func executablePath(_ pid: pid_t) -> ExecutablePath {
+    // PROC_PIDPATHINFO_MAXSIZE is 4*MAXPATHLEN; that C macro is not
+    // imported by Swift because MAXPATHLEN is an expression.
+    var path = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+    errno = 0
+    if proc_pidpath(pid, &path, UInt32(path.count)) > 0 { return .path(String(cString: path)) }
+    if errno == ESRCH { return .exited }
+    // A live process whose executable was deleted fails with ENOENT, such as a
+    // Claude Code session still running a version `brew upgrade` removed.
+    return processArguments(pid).map { .path($0.executable) } ?? .unreadable
+}
+
+func bsdInfo(_ pid: pid_t) -> proc_bsdinfo? {
+    var info = proc_bsdinfo()
+    let size = proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.size))
+    return size == MemoryLayout<proc_bsdinfo>.size ? info : nil
+}
+
+// The outermost .app in an executable path: /Applications/Raycast.app for
+// /Applications/Raycast.app/Contents/MacOS/Raycast.
+func appBundlePath(executable: String) -> String? {
+    guard let range = executable.range(of: ".app/") else { return nil }
+    return String(executable[..<range.lowerBound]) + ".app"
+}
+
+// Walks up to 8 ancestors of a caffeinate for a process inside the Raycast app,
+// stopping at launchd or at the first ancestor another user owns, such as the
+// root login process above a terminal's shell. An ancestor whose path cannot be
+// read is not Raycast, but its parent link still holds, so the walk goes on.
+func startedByRaycast(parent: pid_t, uid: uid_t,
+                      info: (pid_t) -> (uid: uid_t, parent: pid_t)? = { pid in
+                          bsdInfo(pid).map { (uid: $0.pbi_uid, parent: pid_t($0.pbi_ppid)) }
+                      },
+                      executable: (pid_t) -> ExecutablePath = executablePath,
+                      bundleID: (String) -> String? = { Bundle(path: $0)?.bundleIdentifier }) -> Bool {
+    var pid = parent
+    for _ in 0..<8 {
+        guard pid > 1, let record = info(pid), record.uid == uid else { return false }
+        switch executable(pid) {
+        case .path(let path):
+            if appBundlePath(executable: path).flatMap(bundleID) == raycastBundleID { return true }
+        case .exited: return false
+        case .unreadable: break
+        }
+        pid = record.parent
+    }
+    return false
+}
+
+// Coffee starts caffeinate detached, so it leads its own session, and it
+// outlives Raycast Backend: a Raycast restart, update or quit leaves it with
+// launchd as its parent while Coffee still shows it on, and for a few
+// milliseconds before that its parent is a backend that can no longer be read.
+// So a caffeinate also counts, wherever it sits, when it leads its own session
+// and its arguments match the pattern Coffee recognizes its own sessions by.
+// Claude Code's `caffeinate -i -t 300` and a terminal's stay in their login
+// session and are started by name, so neither matches.
+func detachedCoffee(_ pid: pid_t,
+                    arguments: (pid_t) -> [String]? = { processArguments($0)?.argv },
+                    session: (pid_t) -> pid_t = { getsid($0) }) -> Bool {
+    guard session(pid) == pid, let argv = arguments(pid) else { return false }
+    return argv.joined(separator: " ").range(of: #"^/usr/bin/caffeinate -u( -[dims]+)?( -[tw] [0-9]+)?$"#,
+                                             options: .regularExpression) != nil
+}
+
+struct CaffeinateReading: Equatable {
+    var coffee: [pid_t] = []
+    var ignored: [pid_t] = []
+}
+
 // Same UID + exact executable path + a live BSD process record. A process named
-// 'caffeinate' elsewhere, a shell mentioning it, or a zombie is not an override.
-func caffeinateProcesses(uid: uid_t = getuid()) -> [pid_t]? {
+// 'caffeinate' elsewhere, a shell mentioning it, or a zombie is not an override,
+// and only one the Raycast app started is Coffee.
+func caffeinateProcesses(uid: uid_t = getuid()) -> CaffeinateReading? {
     for _ in 0..<3 {
         let size = proc_listpids(UInt32(PROC_UID_ONLY), uid, nil, 0)
         guard size > 0 else { return nil }
@@ -517,30 +622,31 @@ func caffeinateProcesses(uid: uid_t = getuid()) -> [pid_t]? {
         }
         guard bytes > 0 else { return nil }
         if bytes >= capacity { continue }
-        var matches: [pid_t] = []
+        var reading = CaffeinateReading()
         var unreadable = false
         for pid in pids.prefix(Int(bytes) / MemoryLayout<pid_t>.stride) where pid > 0 {
-            var info = proc_bsdinfo()
-            errno = 0
-            let infoSize = proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.size))
             // An exited/incomplete BSD record cannot represent a live override.
-            guard infoSize == MemoryLayout<proc_bsdinfo>.size else { continue }
+            guard let info = bsdInfo(pid) else { continue }
             guard info.pbi_uid == uid, info.pbi_status != UInt32(SZOMB) else { continue }
             let name = withUnsafeBytes(of: info.pbi_comm) { String(cString: $0.bindMemory(to: CChar.self).baseAddress!) }
             guard name == "caffeinate" else { continue }
-            // PROC_PIDPATHINFO_MAXSIZE is 4*MAXPATHLEN; that C macro is not
-            // imported by Swift because MAXPATHLEN is an expression.
-            var path = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
-            errno = 0
-            let pathSize = proc_pidpath(pid, &path, UInt32(path.count))
-            guard pathSize > 0 else {
-                if errno != ESRCH { unreadable = true }
+            switch executablePath(pid) {
+            case .path("/usr/bin/caffeinate"): break
+            case .path, .exited: continue
+            case .unreadable:
+                unreadable = true
                 continue
             }
-            if String(cString: path) == "/usr/bin/caffeinate" { matches.append(pid) }
+            if detachedCoffee(pid) || startedByRaycast(parent: pid_t(info.pbi_ppid), uid: uid) {
+                reading.coffee.append(pid)
+            } else {
+                reading.ignored.append(pid)
+            }
         }
-        if !matches.isEmpty { return matches.sorted() }
-        return unreadable ? nil : []
+        reading.coffee.sort()
+        reading.ignored.sort()
+        if !reading.coffee.isEmpty { return reading }
+        return unreadable ? nil : reading
     }
     return nil
 }
@@ -596,25 +702,25 @@ struct DisplayReading {
 struct HardwareReading {
     let sample: PolicySample
     let battery: [String: Bool]
-    let caffeinatePIDs: [pid_t]?
+    let caffeinate: CaffeinateReading?
     let displays: DisplayReading
 
     static func read(sleepLockImmediate: Bool = false) -> HardwareReading {
         let battery = registryProperties("AppleSmartBattery", keys: ["AppleRawExternalConnected", "ExternalConnected"])
         let root = registryProperties("IOPMrootDomain", keys: ["AppleClamshellState", "SleepDisabled"])
-        let pids = caffeinateProcesses()
+        let caffeinate = caffeinateProcesses()
         let displays = DisplayReading.read()
         // Raw input remains physical while AlDente can simulate disconnection
         // for discharge. Older hardware falls back to ExternalConnected.
         let external = battery["AppleRawExternalConnected"] ?? battery["ExternalConnected"]
         return HardwareReading(sample: PolicySample(externalPower: external,
-            lidClosed: root["AppleClamshellState"], caffeinate: pids.map { !$0.isEmpty },
+            lidClosed: root["AppleClamshellState"], caffeinate: caffeinate.map { !$0.coffee.isEmpty },
             sleepDisabled: root["SleepDisabled"], screenLocked: screenLocked(),
             idleSeconds: CGEventType(rawValue: UInt32.max).map {
                 CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: $0)
             }, sleepLockImmediate: sleepLockImmediate, displaysAsleep: displays.asleep,
             externalDisplayConnected: displays.externalConnected),
-            battery: battery, caffeinatePIDs: pids, displays: displays)
+            battery: battery, caffeinate: caffeinate, displays: displays)
     }
 }
 
@@ -677,7 +783,7 @@ final class PolicyRuntime {
         let raw = HardwareReading.read(sleepLockImmediate: sleepLockImmediate)
         var sample = raw.sample
         sample.externalPower = powerSettle.update(raw.sample.externalPower, now: ProcessInfo.processInfo.systemUptime)
-        return (HardwareReading(sample: sample, battery: raw.battery, caffeinatePIDs: raw.caffeinatePIDs,
+        return (HardwareReading(sample: sample, battery: raw.battery, caffeinate: raw.caffeinate,
                                 displays: raw.displays), raw.sample.externalPower)
     }
 
@@ -702,7 +808,7 @@ final class PolicyRuntime {
             attachmentWakeWaitingLogged = false
             logPolicy("queued attachment display wake for up to 5 seconds: \(newlyAttached)")
         }
-        let summary = "charger=\(sample.externalPower.map(String.init) ?? "unknown") chargerReading=\(chargerReading.map(String.init) ?? "unknown") lidClosed=\(sample.lidClosed.map(String.init) ?? "unknown") caffeinate=\(sample.caffeinate.map(String.init) ?? "unknown") externalDisplay=\(sample.externalDisplayConnected.map(String.init) ?? "unknown") disablesleep=\(sample.sleepDisabled.map(String.init) ?? "unknown")"
+        let summary = "charger=\(sample.externalPower.map(String.init) ?? "unknown") chargerReading=\(chargerReading.map(String.init) ?? "unknown") lidClosed=\(sample.lidClosed.map(String.init) ?? "unknown") coffee=\(sample.caffeinate.map(String.init) ?? "unknown") externalDisplay=\(sample.externalDisplayConnected.map(String.init) ?? "unknown") disablesleep=\(sample.sleepDisabled.map(String.init) ?? "unknown")"
         if summary != lastSummary { logPolicy(summary); lastSummary = summary }
         for action in engine.plan(sample, now: ProcessInfo.processInfo.systemUptime) {
             switch action {
@@ -838,7 +944,8 @@ struct PowerPolicyMain {
                     "physicalChargerConnected": sample.externalPower as Any? ?? NSNull(),
                     "batteryPowerSensors": reading.battery,
                     "lidClosed": sample.lidClosed as Any? ?? NSNull(),
-                    "caffeinatePIDs": reading.caffeinatePIDs as Any? ?? NSNull(),
+                    "coffeePIDs": reading.caffeinate?.coffee as Any? ?? NSNull(),
+                    "ignoredCaffeinatePIDs": reading.caffeinate?.ignored as Any? ?? NSNull(),
                     "sleepDisabled": sample.sleepDisabled as Any? ?? NSNull(),
                     "screenLocked": sample.screenLocked as Any? ?? NSNull(),
                     "displaysAsleep": sample.displaysAsleep as Any? ?? NSNull(),

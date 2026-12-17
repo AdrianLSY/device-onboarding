@@ -80,7 +80,7 @@ on-window-detected = [
     { if = 'test %{app-bundle-id} = org.localsend.localsendApp', run = 'move-node-to-workspace L' },  # LocalSend
     { if = 'test %{app-bundle-id} = org.mozilla.thunderbird', run = 'move-node-to-workspace M' },  # Thunderbird
     { if = 'test %{app-bundle-id} = md.obsidian', run = 'move-node-to-workspace O' },  # Obsidian
-    { if = 'test %{app-bundle-id} = com.vivaldi.Vivaldi.app.magkoliahgffibhgfkmoealggombgknl', run = 'move-node-to-workspace Q' },  # Discord (Vivaldi PWA)
+    { if = 'test %{app-bundle-id} = com.vivaldi.Vivaldi.app.ghaganflnhiobchihogpekbcgpefenhn', run = 'move-node-to-workspace Q' },  # RooftopIQ (Vivaldi PWA)
     { if = 'test %{app-bundle-id} = com.vivaldi.Vivaldi.app.kjbdgfilnfhdoflbpgamdcdgpehopbep', run = 'move-node-to-workspace R' },  # Google Calendar (Vivaldi PWA)
     { if = 'test %{app-bundle-id} = com.apple.Music', run = 'move-node-to-workspace S' },  # Music
     { if = 'test %{app-bundle-id} = com.github.GitHubClient', run = 'move-node-to-workspace V' },  # GitHub Desktop

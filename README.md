@@ -152,9 +152,20 @@ Events:
 - Turning Coffee on while the lid is already closed does not lock.
 - Unlocking after a lid-close lock does not lock again.
 
-Raycast Coffee remains the manual override. The controller recognizes a live
-`/usr/bin/caffeinate` process belonging to the logged-in user; another app that
-starts the same command also counts as an override. A connected external monitor
+Raycast Coffee remains the manual override. The controller counts a live
+`/usr/bin/caffeinate` process belonging to the logged-in user as Coffee only
+when the Raycast app started it: its parent is Raycast Backend, whose parent is
+the Raycast app. Coffee's `caffeinate` outlives Raycast, so after a Raycast
+restart, update or quit it still counts by the arguments Coffee starts it with
+(`/usr/bin/caffeinate -u` and Coffee's options) in its own session. A
+`caffeinate` from anything else, such as the one Claude Code
+holds while it works or one typed in a terminal, still blocks idle sleep by
+itself but is not Coffee; `--status` lists it under `ignoredCaffeinatePIDs`.
+Coffee's own menu bar cup fills for every `caffeinate`, these included, and
+lists them as "External caffeination". Coffee is on for the controller only
+while Coffee's **Stop Coffee Caffeination** item is enabled, or `--status`
+lists a PID under `coffeePIDs`.
+A connected external monitor
 takes priority over lid-close locking, with Coffee either on or off and even
 when the hub does not provide charging power. Opening or closing the lid while
 docked preserves the active session and monitor output.
