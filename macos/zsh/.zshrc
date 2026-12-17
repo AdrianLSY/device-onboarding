@@ -42,3 +42,6 @@ fi
 # uv installs its tools (graphify, easyeda2kicad) in ~/.local/bin. Homebrew's uv,
 # which the bootstrap uses, never writes the env file above, so add the folder here.
 [[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || export PATH="$HOME/.local/bin:$PATH"
+
+# opencode
+export PATH=/Users/adrian/.opencode/bin:$PATH

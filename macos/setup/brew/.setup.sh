@@ -101,6 +101,9 @@ for file in "$DIR"/*.sh; do
         echo "🟢 $PKG installed successfully."
         rm -f "$LOGFILE"
         SUCCESS+=("$PKG")
+    elif [[ $STATUS -eq 77 ]]; then
+        echo "⏭️ $PKG skipped."
+        rm -f "$LOGFILE"
     else
         echo "🔴 $PKG was not installed"
         cat "$LOGFILE"

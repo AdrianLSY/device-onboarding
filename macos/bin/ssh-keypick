@@ -316,8 +316,12 @@ probe() {  # host port user identity use_agent
     if print -r -- $out | grep -qE "Authentication succeeded|Authenticated to "; then
         return 0
     fi
+    # A host key that fails known_hosts (a tailnet IP reassigned to another
+    # machine, say) fails every key alike, so it must not count as a rejection:
+    # six such probes would cache NONE for NEG_STALE and stop keypick offering
+    # any key to the host after its known_hosts line is fixed.
     if print -r -- $out | grep -qiE \
-        "Connection (timed out|refused|closed)|Could not resolve|No route to host|Network is unreachable|Operation timed out|kex_exchange"; then
+        "Connection (timed out|refused|closed)|Could not resolve|No route to host|Network is unreachable|Operation timed out|kex_exchange|Host key verification failed"; then
         log "probe connection error for $pu@$ph:$pp"
         return 2
     fi

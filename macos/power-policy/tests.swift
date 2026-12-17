@@ -295,6 +295,70 @@ struct PowerPolicyTests {
         expect(actions.contains(.setSleepDisabled(false)) && actions.contains(.sleep), "row 6 to 8: 30 s unplugged with the monitor off from idle sleeps")
     }
 
+    // Only a caffeinate the Raycast app started is Coffee. The process table is
+    // the one seen on 10 November 2026: Coffee's caffeinate under Raycast
+    // Backend (a node runtime outside the bundle) under Raycast, and Claude
+    // Code's under a Ghostty shell, whose root login ends the walk.
+    static func coffeeOwner() {
+        let processes: [pid_t: (uid: uid_t, parent: pid_t, path: ExecutablePath)] = [
+            89653: (501, 89636, .path("/Users/adrian/Library/Application Support/com.raycast.macos/node/runtime/node-v26.12.1-darwin-arm64/bin/node")),
+            89636: (501, 1, .path("/Applications/Raycast.app/Contents/MacOS/Raycast")),
+            51620: (501, 51195, .path("/opt/homebrew/Caskroom/claude-code/2.1.311/claude")),
+            51195: (501, 51194, .path("/bin/zsh")),
+            51194: (0, 51190, .path("/usr/bin/login")),
+            51190: (501, 1, .path("/Applications/Ghostty.app/Contents/MacOS/ghostty")),
+            700: (501, 701, .path("/bin/sh")),
+            701: (0, 89636, .path("/usr/bin/sudo")),
+            800: (501, 89636, .unreadable),
+            900: (501, 89636, .exited),
+            1000: (501, 1000, .path("/bin/zsh")),
+            1100: (501, 1, .path("/Users/adrian/Applications/Raycast Beta.app/Contents/MacOS/Raycast")),
+            1200: (501, 51195, .unreadable),
+        ]
+        let bundles = ["/Applications/Raycast.app": raycastBundleID,
+                       "/Users/adrian/Applications/Raycast Beta.app": raycastBundleID,
+                       "/Applications/Ghostty.app": "com.mitchellh.ghostty"]
+        func walk(_ parent: pid_t) -> Bool {
+            startedByRaycast(parent: parent, uid: 501,
+                             info: { pid in processes[pid].map { (uid: $0.uid, parent: $0.parent) } },
+                             executable: { processes[$0]?.path ?? .exited },
+                             bundleID: { bundles[$0] })
+        }
+        expect(walk(89653) == true, "Coffee: Raycast Backend's parent is the Raycast app")
+        expect(walk(89636) == true, "a caffeinate the Raycast app starts directly is Coffee")
+        expect(walk(51620) == false, "Claude Code's caffeinate is not Coffee")
+        expect(walk(51195) == false, "a caffeinate typed in a terminal is not Coffee")
+        expect(walk(1) == false && walk(0) == false, "the walk stops at launchd; detachedCoffee checks an orphan")
+        expect(walk(700) == false, "another user's process ends the walk before it reaches Raycast")
+        expect(walk(800) == true, "the walk goes past an ancestor whose path cannot be read to Raycast")
+        expect(walk(1200) == false, "Claude Code whose executable an upgrade deleted is still not Coffee")
+        expect(walk(900) == false && walk(4242) == false, "an exited parent is not Coffee")
+        expect(walk(1000) == false, "a parent loop ends after eight steps")
+        expect(walk(1100) == true, "Raycast is found by bundle identifier, not by its install path")
+
+        expect(appBundlePath(executable: "/Applications/Raycast.app/Contents/MacOS/Raycast") == "/Applications/Raycast.app", "app bundle of the Raycast executable")
+        expect(appBundlePath(executable: "/Applications/Raycast.app/Contents/Resources/macos-app_RaycastDesktopApp.bundle/Contents/Resources/backend/node") == "/Applications/Raycast.app", "a nested executable belongs to the outermost app")
+        expect(appBundlePath(executable: "/opt/homebrew/Caskroom/claude-code/2.1.311/claude") == nil, "Claude Code's executable is in no app bundle")
+
+        // Coffee's detached session, checked wherever the caffeinate sits:
+        // under launchd after a Raycast restart, or under an exiting backend.
+        // Coffee's session id is its pid; Claude Code's and a terminal's is
+        // their login's.
+        func orphan(_ argv: [String]?, session: pid_t) -> Bool {
+            detachedCoffee(4000, arguments: { _ in argv }, session: { _ in session })
+        }
+        expect(orphan(["/usr/bin/caffeinate", "-u", "-dmi"], session: 4000), "Coffee after a Raycast restart is still Coffee")
+        expect(orphan(["/usr/bin/caffeinate", "-u"], session: 4000), "Coffee with no options set is still Coffee")
+        expect(orphan(["/usr/bin/caffeinate", "-u", "-dims", "-t", "3600"], session: 4000), "Coffee for a set time is still Coffee")
+        expect(orphan(["/usr/bin/caffeinate", "-u", "-mi", "-w", "812"], session: 4000), "Coffee while an app runs is still Coffee")
+        expect(!orphan(["caffeinate", "-i", "-t", "300"], session: 51194), "Claude Code's caffeinate, orphaned when Claude Code exits, is not Coffee")
+        expect(!orphan(["caffeinate", "-i", "-t", "300"], session: 4000), "a caffeinate started by name is not Coffee even in its own session")
+        expect(!orphan(["/usr/bin/caffeinate", "-u", "-dmi"], session: 51194), "Coffee's arguments typed in a terminal are not Coffee")
+        expect(!orphan(["/usr/bin/caffeinate", "-i"], session: 4000), "a caffeinate without -u is not Coffee")
+        expect(!orphan(["/usr/bin/caffeinate", "-u", "-dmi", "extra"], session: 4000), "trailing arguments are not Coffee's")
+        expect(!orphan(nil, session: 4000), "unreadable arguments are not Coffee")
+    }
+
     static func main() throws {
         for ac in [false, true] {
             for coffee in [false, true] {
@@ -709,6 +773,7 @@ struct PowerPolicyTests {
         try truthTable()
         rowEightTrigger()
         powerSettle()
+        coffeeOwner()
 
         let config = try Configuration.parse([])
         expect(config.mode == "--status", "default invocation is read-only")

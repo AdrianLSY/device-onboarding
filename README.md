@@ -215,9 +215,20 @@ Events:
 - Turning Coffee on while the lid is already closed does not lock.
 - Unlocking after a lid-close lock does not lock again.
 
-Raycast Coffee remains the manual override. The controller recognizes a live
-`/usr/bin/caffeinate` process belonging to the logged-in user; another app that
-starts the same command also counts as an override. A connected external monitor
+Raycast Coffee remains the manual override. The controller counts a live
+`/usr/bin/caffeinate` process belonging to the logged-in user as Coffee only
+when the Raycast app started it: its parent is Raycast Backend, whose parent is
+the Raycast app. Coffee's `caffeinate` outlives Raycast, so after a Raycast
+restart, update or quit it still counts by the arguments Coffee starts it with
+(`/usr/bin/caffeinate -u` and Coffee's options) in its own session. A
+`caffeinate` from anything else, such as the one Claude Code
+holds while it works or one typed in a terminal, still blocks idle sleep by
+itself but is not Coffee; `--status` lists it under `ignoredCaffeinatePIDs`.
+Coffee's own menu bar cup fills for every `caffeinate`, these included, and
+lists them as "External caffeination". Coffee is on for the controller only
+while Coffee's **Stop Coffee Caffeination** item is enabled, or `--status`
+lists a PID under `coffeePIDs`.
+A connected external monitor
 takes priority over lid-close locking, with Coffee either on or off and even
 when the hub does not provide charging power. Opening or closing the lid while
 docked preserves the active session and monitor output.
@@ -272,6 +283,21 @@ displays, and Escape on the lock screen still blanks them: neither depends on
 Coffee's display setting. With Coffee off, macOS owns idle display sleep and
 locking, and the table above says when the Mac sleeps.
 The controller does not run an independent inactivity timer.
+
+**Open issue: T3 Code can keep the screen on, so the Mac never idle-sleeps.**
+T3 Code's preview browser takes Chromium's "Capturing" display-sleep lock while
+it screenshots, streams or records a page. It usually lets go within seconds,
+but sometimes never does: on 17 and 18 November 2026 (T3 Code 0.1.9) one was
+held for 19.5 hours, and the next was still held more than four hours later.
+While it is held, the screens never turn off after the configured window, so
+the session doesn't lock on idle and rows 7, 8 and 15 never sleep. Closing the
+lid without a monitor still locks and blanks the displays, and in row 16 still
+sleeps the Mac. `pmset -g assertions` shows the lock as
+`NoDisplaySleepAssertion named: "Capturing"` held by T3 Code (Beta). T3 Code
+has no setting for it, macOS lets no other process release it, and T3 Code's
+signed app can't be patched, so the fix belongs to T3 Code. Until then,
+quitting and reopening T3 Code releases the lock. The controller deliberately
+does not work around it.
 
 Configure **AlDente → Settings → Battery Care** as follows:
 
