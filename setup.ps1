@@ -25,9 +25,7 @@ if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) {
     exit 1
 }
 
-$winget = Get-Command winget -CommandType Application -ErrorAction SilentlyContinue |
-    Select-Object -First 1
-if (-not $winget) {
+if (-not (Get-Command winget -CommandType Application -ErrorAction SilentlyContinue)) {
     Write-Host 'winget not found. Install App Installer from the Microsoft Store and retry.' -ForegroundColor Red
     exit 1
 }
@@ -35,7 +33,7 @@ if (-not $winget) {
 $gitBash = Find-GitBash
 if (-not $gitBash) {
     Write-Host 'Installing Git for Windows with winget...' -ForegroundColor Yellow
-    & $winget.Source install --id Git.Git -e --accept-package-agreements --accept-source-agreements
+    winget install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements
     $installCode = $LASTEXITCODE
     if ($installCode -ne 0) {
         Write-Host "Git for Windows installation failed with code $installCode." -ForegroundColor Red
