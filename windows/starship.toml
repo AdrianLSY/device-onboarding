@@ -1,0 +1,128 @@
+# starship.toml — cross-platform prompt configuration.
+# Deployed by the dotfiles bootstrap on macOS, Linux, and Windows.
+#
+# Use `starship preset` to explore presets; `starship print-config`
+# shows the full resolved config with defaults filled in.
+
+# Format strings are documented at https://starship.rs/config/#prompt
+format = """
+[](#111111)\
+$os\
+$username\
+$hostname\
+$directory\
+$git_branch\
+$git_status\
+[](bg:#111111 fg:#111111)\
+$fill\
+$shell\
+[](fg:#111111)\
+$time\
+"""
+
+right_format = """
+$cmd_duration\
+$node\
+$rust\
+$python\
+$golang\
+$java\
+$terraform\
+"""
+
+# Disable the default newline
+add_newline = true
+
+[os]
+disabled = false
+style = "bg:#111111 fg:#e5e5e5"
+format = "[ $symbol]($style)"
+[os.symbols]
+Windows = "⊞"
+MacOS = "⌘"
+Linux = "🐧"
+
+[username]
+show_always = false
+style_user = "bg:#111111 fg:#e5e5e5"
+style_root = "bg:#111111 fg:#e5e5e5"
+format = "[ $user]($style)"
+
+[hostname]
+ssh_only = true
+disabled = false
+style = "bg:#111111 fg:#e5e5e5"
+format = "[@$hostname]($style)"
+
+[directory]
+style = "bg:#111111 fg:#e5e5e5"
+format = "[ $path]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[git_branch]
+style = "bg:#111111 fg:#a5d6ff"
+format = "[ $symbol$branch]($style)"
+symbol = " "
+
+[git_status]
+style = "bg:#111111 fg:#a5d6ff"
+format = "[$all_status$ahead_behind]($style)"
+conflicted = "🏳"
+ahead = "⇡${count}"
+behind = "⇣${count}"
+diverged = "⇕${ahead_count}${behind_count}"
+
+[fill]
+style = "bg:#111111"
+
+[shell]
+disabled = false
+style = "bg:#111111 fg:#e5e5e5"
+format = "[ $indicator]($style)"
+pwsh_indicator = "pwsh"
+bash_indicator = "bash"
+zsh_indicator = "zsh"
+fish_indicator = "fish"
+
+[time]
+disabled = false
+style = "bg:#111111 fg:#e5e5e5"
+format = "[ $time]($style)"
+time_format = "%H:%M"
+utc_time_offset = "+8"
+
+[cmd_duration]
+style = "fg:#888888"
+format = "⏱️ [$duration]($style)"
+min_time = 2000
+
+[node]
+style = "bg:#111111 fg:#84ba64"
+format = "[ $symbol($version) ]($style)"
+symbol = "⬢"
+detect_files = ["package.json", ".node-version"]
+detect_folders = ["node_modules"]
+
+[rust]
+style = "bg:#111111 fg:#f74c00"
+format = "[ $symbol($version) ]($style)"
+
+[python]
+style = "bg:#111111 fg:#ffd343"
+format = "[ $symbol($version) ]($style)"
+symbol = ""
+
+[golang]
+style = "bg:#111111 fg:#74b9ff"
+format = "[ $symbol($version) ]($style)"
+symbol = ""
+
+[java]
+style = "bg:#111111 fg:#ed1d25"
+format = "[ $symbol($version) ]($style)"
+symbol = "☕"
+
+[terraform]
+style = "bg:#111111 fg:#844fba"
+format = "[ $symbol$workspace]($style)"

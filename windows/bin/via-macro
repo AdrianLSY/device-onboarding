@@ -1,0 +1,16 @@
+#!/bin/bash
+# via-macro — VIA macro text converter (Windows delegate).
+# Delegates to the canonical macOS implementation.
+# The canonical script reads/writes clipboard via pbpaste/pbcopy on macOS,
+# wl-paste/wl-copy on Wayland, xclip/xsel on X11, and powershell on Windows.
+# On Windows it falls through to powershell.exe.
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$HERE/../.." && pwd)"
+MACOS_BIN="$REPO_ROOT/macos/bin"
+if [ -f "$MACOS_BIN/via-macro" ]; then
+    exec python3 "$MACOS_BIN/via-macro" "$@"
+else
+    echo "via-macro: canonical script not found at $MACOS_BIN/via-macro" >&2
+    exit 1
+fi

@@ -1,0 +1,11 @@
+{
+    "colorscheme": "catppuccin-mocha",
+    "mkparents": true,
+    "savecursor": true,
+    "saveundo": true,
+    "softwrap": true,
+    "tabmovement": true,
+    "tabsize": 4,
+    "tabstospaces": false,
+    "wordwrap": true
+}

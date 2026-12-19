@@ -14,10 +14,21 @@
 #
 # deploy_manifest (lib/link.sh) links each destination -> windows/<app> using
 # backup-then-link. The manifest itself and windows/setup/ are never deployed.
-#
-# No app configs ship in this stub yet. Add lines as Windows configs land —
-# uncomment/adjust the examples below (they already use a real TAB separator):
-#
-# starship.toml	$HOME/.config/starship.toml	# XDG-aware CLI
-# gh	$HOME/.config/gh	# XDG-aware CLI
-# code	$APPDATA/Code/User	# GUI app (VS Code)
+
+# Shell configs (Git Bash) — deploy as files so ~/.bashrc can source them
+bash	$HOME/.config/bash	# aliases, env, prompt, path
+
+# Starship prompt (cross-platform, installed by winget)
+starship.toml	$HOME/.config/starship.toml	# XDG-aware CLI
+
+# micro editor config (cross-platform, installed by winget)
+micro	$APPDATA/micro	# micro's config folder on Windows
+
+# Git config (shared with macOS/Linux)
+git	$HOME/.config/git	# XDG-aware git config
+
+# Windows Terminal settings
+windows-terminal	$LOCALAPPDATA/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState	# settings.json
+
+# Shared scripts deployed to ~/.config/bin (linked from macos/bin on other tiers)
+bin	$HOME/.config/bin	# ssh-keypick, via-macro, etc.

@@ -24,10 +24,18 @@ Content is split into OS **tiers**; the OS is chosen at runtime via `uname`:
   symlink to `../macos/bin`, so both tiers share `ssh-keypick` and `via-macro`), and its own
   `setup/` (`pacman`, `yay`, `flatpak`, `app`, `asdf`, `tweak`).
 - `windows/` — the native-Windows (Git Bash/MSYS) machine: its `setup/`
-  (`winget`, `tweak`) and a `.links` deploy manifest. Selected when `uname -s`
-  reports `MINGW*`/`MSYS*`/`CYGWIN*` (WSL reports `Linux` → the `linux` tier).
-  Ships with cascade + deploy plumbing and a full `winget` package set; no app
-  configs yet.
+  (`winget`, `tweak`), app configs (`bash/`, `starship.toml`, `micro/`, `git/`,
+  `windows-terminal/settings.json`, `bin/`), and a `.links` deploy manifest.
+  Selected when `uname -s` reports `MINGW*`/`MSYS*`/`CYGWIN*` (WSL reports
+  `Linux` → the `linux` tier). Ships with a full `winget` package set (60
+  packages, counterpart of the macOS brew/ set), Windows-specific system tweaks
+  (`explorer.sh`, `taskbar.sh`, `bash-profile.sh`, `default-apps.sh`,
+  `power-settings.sh`, `openssh-server.sh`, `update-schedule.sh`), and exec
+  wrappers for portable tweaks (`kicad-mcp.sh`, `onshape-mcp.sh`, `part-db-mcp.sh`,
+  `kicad-libraries.sh`, `easyeda2kicad.sh`, `bitwarden-server.sh`,
+  `cloudflare-cli.sh`, `graphify.sh`, `opencode-skills.sh`, `pre-commit.sh`,
+  `ssh-keypick.sh`). Git multi-account via a bash git wrapper + shared
+  `lib/git-multi-account.sh`.
 - `lib/link.sh` — the shared symlink helper (bootstrap code, not config).
 - Repo meta at the root (`setup.sh`, `README.md`, `CLAUDE.md`, `.gitignore`, …)
   is never symlinked into `~/.config`.
@@ -40,15 +48,25 @@ the macOS scripts of the same name.
 
 ## Bootstrap
 
-Clone anywhere and run `setup.sh` — there is no in-place mode; it always deploys
-by symlink.
+Clone anywhere and run the entry point for your OS:
 
+**macOS / Linux:**
 ```sh
 git clone https://github.com/AdrianLSY/config.git ~/.dotfiles
 ~/.dotfiles/setup.sh
 ```
 
-`setup.sh`:
+**Windows (fresh machine):**
+```powershell
+git clone https://github.com/AdrianLSY/config.git $HOME\.dotfiles
+cd $HOME\.dotfiles
+powershell -ExecutionPolicy Bypass -File setup.ps1
+```
+
+`setup.ps1` (Windows only) installs Git for Windows if missing, checks Developer
+Mode, then hands off to `setup.sh` inside Git Bash.
+
+`setup.sh` (all platforms):
 
 1. **Refuses to run as root** — never `sudo ./setup.sh`.
 2. **Detects the OS** via `uname -s` and selects the `macos`, `linux`, or
@@ -94,11 +112,12 @@ backups, no package reinstalls, and a clean `git status` in the repo.
   if the automated install stalls, run `xcode-select --install` and re-run.
 - **Linux** — a working `pacman` (CachyOS/Arch base) is assumed; the bootstrap
   installs `yay` and the rest.
-- **Windows** — install **Git for Windows** (Git Bash) and the **`winget`
-  client** (App Installer / Windows Package Manager), and enable **Developer
-  Mode** (Settings → Privacy & security → For developers) so native symlinks can
-  be created without elevation. Then clone to `~/.dotfiles` and run
-  `./setup.sh` **from Git Bash**. The preflight verifies these before any change.
+- **Windows** — the **`winget` client** (App Installer / Windows Package Manager)
+  is required; **Developer Mode** must be on (Settings → Privacy & security →
+  For developers) so native symlinks can be created without elevation. Run
+  `setup.ps1` in PowerShell — it installs Git for Windows automatically, then
+  hands off to `setup.sh` inside Git Bash. Or, if Git Bash is already set up,
+  clone to `~/.dotfiles` and run `./setup.sh` from Git Bash directly.
 
 ### ChatGPT, Codex, OpenCode and T3 Code
 

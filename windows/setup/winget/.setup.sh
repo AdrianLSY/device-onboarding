@@ -23,7 +23,12 @@ SUCCESS=()
 # is behind winget's version, including a copy installed by hand if winget recognises it.
 # `winget upgrade` exits non-zero when no newer version exists, so only the version
 # afterwards says whether it worked.
-UPGRADE_INSTALLED=(Anomaly.OpenCode.Desktop T3Tools.T3Code)
+# Packages upgraded, not skipped, when already installed: nothing else on Windows moves an
+# existing install to a newer release (no scheduled update), and OpenCode Desktop's own
+# updater did not cross from v1 to v2. T3 Code is here so a re-run moves an install that
+# is behind winget's version. Microsoft.WindowsTerminal is upgraded because it is the
+# primary terminal. OpenCode is included so the terminal CLI gets updates.
+UPGRADE_INSTALLED=(Anomaly.OpenCode.Desktop Anomaly.OpenCode T3Tools.T3Code Microsoft.WindowsTerminal)
 
 for file in "$DIR"/*.sh; do
     BASENAME="$(basename "$file")"

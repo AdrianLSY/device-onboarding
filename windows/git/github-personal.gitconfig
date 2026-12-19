@@ -1,0 +1,19 @@
+# Included by the global git config for repos whose remote is the personal
+# AdrianLSY GitHub account (git@github.com:, https:// or ssh://), so they
+# commit and sign as that account and, over ssh, authenticate as it. The global
+# config defaults to the work account (Adrian-LSY), and -i puts the personal
+# key ahead of the work key that ~/.ssh/config offers; git never runs ssh for an
+# https:// remote, so there core.sshCommand does nothing. A repo the git wrapper
+# stamped at clone time has its own copy of these settings, which wins. Written
+# by device-onboarding's git-multi-account tweak from the values in the tier's
+# git wrapper.
+
+[core]
+	sshCommand = ssh -i ~/.ssh/id_ed25519_AdrianLSY -o IdentitiesOnly=yes
+[user]
+	email = adrian.low.sy@gmail.com
+	signingkey = ~/.ssh/id_ed25519_AdrianLSY
+[gpg]
+	format = ssh
+[commit]
+	gpgsign = true

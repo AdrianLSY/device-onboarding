@@ -1,0 +1,18 @@
+#!/bin/bash
+# ssh-keypick — automatic per-host SSH key selection for Git Bash on Windows.
+# 
+# This is a thin wrapper that finds the macOS/Linux helper in the repo tree.
+# The canonical version is at macos/bin/ssh-keypick; this one delegates to it.
+#
+# On Windows, ssh-keypick is deployed to ~/.config/bin/ssh-keypick, which
+# ~/.bashrc puts on PATH.
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$HERE/../.." && pwd)"
+MACOS_BIN="$REPO_ROOT/macos/bin"
+if [ -f "$MACOS_BIN/ssh-keypick" ]; then
+    exec bash "$MACOS_BIN/ssh-keypick" "$@"
+else
+    echo "ssh-keypick: canonical helper not found at $MACOS_BIN/ssh-keypick" >&2
+    exit 1
+fi
