@@ -47,7 +47,7 @@ for file in "$DIR"/*.sh; do
     if winget list --id "$PKG" -e &>/dev/null; then
         if [[ " ${UPGRADE_INSTALLED[*]} " == *" $PKG "* ]]; then
             echo "⬆️ $PKG is installed; upgrading to the latest release..."
-            winget upgrade --id "$PKG" -e --accept-package-agreements --accept-source-agreements || \
+            winget upgrade --id "$PKG" -e --source winget --accept-package-agreements --accept-source-agreements || \
                 echo "ℹ️ winget reported nothing to upgrade for $PKG (or the upgrade failed); check 'winget list --id $PKG -e'."
             continue
         fi

@@ -1,4 +1,4 @@
 #!/bin/bash
 set -e
 
-winget install --id "Valve.Steam" -e --accept-package-agreements --accept-source-agreements
+winget install --source winget --id "Valve.Steam" -e --accept-package-agreements --accept-source-agreements

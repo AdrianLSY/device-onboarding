@@ -6,4 +6,4 @@ set -e
 # the bootstrap runs from Git Bash. The preflight check in setup.sh assumes Git
 # Bash is already running, so this is a convenience for the winget module to
 # upgrade it, or for a re-run.
-winget install --id "Git.Git" -e --accept-package-agreements --accept-source-agreements
+winget install --source winget --id "Git.Git" -e --accept-package-agreements --accept-source-agreements

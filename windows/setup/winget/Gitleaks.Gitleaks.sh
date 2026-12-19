@@ -1,4 +1,4 @@
 #!/bin/bash
 set -e
 
-winget install --id "Gitleaks.Gitleaks" -e --accept-package-agreements --accept-source-agreements
+winget install --source winget --id "Gitleaks.Gitleaks" -e --accept-package-agreements --accept-source-agreements

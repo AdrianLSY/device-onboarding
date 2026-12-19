@@ -11,4 +11,4 @@ set -e
 # On Windows 10/11, sshd is installed as an optional feature:
 #   Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
 # The winget package is the Microsoft port.
-winget install --id "Microsoft.OpenSSH.Beta" -e --accept-package-agreements --accept-source-agreements
+winget install --source winget --id "Microsoft.OpenSSH.Beta" -e --accept-package-agreements --accept-source-agreements

@@ -5,4 +5,4 @@ set -e
 # customisable columns. Counterpart of the macOS Finder enhancements
 # (macos/setup/tweak/finder.sh). While the tweak configures the built-in
 # Windows Explorer, Files provides a tabbed, multi-pane replacement.
-winget install --id "FilesCommunity.Files" -e --accept-package-agreements --accept-source-agreements
+winget install --source winget --id "FilesCommunity.Files" -e --accept-package-agreements --accept-source-agreements

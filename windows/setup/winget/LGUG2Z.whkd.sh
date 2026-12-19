@@ -9,4 +9,4 @@ set -e
 # If komorebi is also desired, install it separately:
 #   winget install "JesseDuffield.lazygit"  # not related; komorebi is:
 #   winget install "komorebi.komorebi"
-winget install --id "LGUG2Z.whkd" -e --accept-package-agreements --accept-source-agreements
+winget install --source winget --id "LGUG2Z.whkd" -e --accept-package-agreements --accept-source-agreements

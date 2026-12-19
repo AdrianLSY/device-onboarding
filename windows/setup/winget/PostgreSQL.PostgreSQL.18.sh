@@ -7,5 +7,5 @@ set -e
 # Builder disabled (names per EDB's command_line_parameters docs). The override
 # replaces winget's own silent flags, so pass the unattended-mode flags too.
 # Major-pinned id: when brew's libpq moves majors, bump this filename + id together.
-winget install --id "PostgreSQL.PostgreSQL.18" -e --accept-package-agreements --accept-source-agreements \
+winget install --source winget --id "PostgreSQL.PostgreSQL.18" -e --accept-package-agreements --accept-source-agreements \
     --override "--mode unattended --unattendedmodeui none --disable-components server,pgAdmin,stackbuilder --enable-components commandlinetools"
