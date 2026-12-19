@@ -56,15 +56,18 @@ git clone https://github.com/AdrianLSY/config.git ~/.dotfiles
 ~/.dotfiles/setup.sh
 ```
 
-**Windows (fresh machine):**
+**Windows (fresh machine)**
+
+Open Windows PowerShell 5.1 as your normal user in the cloned or extracted
+repo folder. Run this command even if scripts are disabled by default.
+
 ```powershell
-git clone https://github.com/AdrianLSY/config.git $HOME\.dotfiles
-cd $HOME\.dotfiles
-powershell -ExecutionPolicy Bypass -File setup.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
-`setup.ps1` (Windows only) installs Git for Windows if missing, checks Developer
-Mode, then hands off to `setup.sh` inside Git Bash.
+The execution policy applies only to this process and its children. Group
+Policy still takes precedence. `setup.ps1` installs Git for Windows if missing,
+then runs `setup.sh` in Git Bash, where the native symlink check runs.
 
 `setup.sh` (all platforms):
 
