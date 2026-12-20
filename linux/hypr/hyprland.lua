@@ -115,16 +115,14 @@ local autostart = {
     [[keepassxc &]],
     [[bitwarden-desktop &]],
     [[t3code &]],
-    [[chatgpt &]],
     [[cider &]],
     [[nm-applet &]],
     [[tableplus &]],
     [[blueman-applet &]],
     [[org.cryptomator.Cryptomator &]],
-    [[flatpak run com.ultimaker.cura &]],
+    [[QT_QPA_PLATFORM=wayland flatpak run com.ultimaker.cura &]],
     [[flatpak run md.obsidian.Obsidian &]],
     [[flatpak run dev.deedles.Trayscale &]],
-    [[flatpak run com.getpostman.Postman &]],
     [[flatpak run org.mozilla.thunderbird &]],
     [[flatpak run com.bambulab.BambuStudio &]],
     [[flatpak run com.dropbox.Client start &]],
@@ -276,25 +274,28 @@ hl.animation({ leaf = "borderangle", enabled = false })
 -- ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 -- https://wiki.hypr.land/configuring/core/binds/
 
-local function bind(keys, dispatcher, description)
-    if description then
-        return hl.bind(keys, dispatcher, { description = description })
-    end
-    return hl.bind(keys, dispatcher)
+-- keyd leaves the Sofle ungrabbed, so Hyprland sees its physical interfaces.
+local sofle = "josefadamcik-sofleplus-by-xcmkb-v2.3beta"
+local exceptSofle = { inclusive = false, list = {
+    sofle, sofle .. "-keyboard", sofle .. "-system-control", sofle .. "-consumer-control",
+} }
+
+local function bind(keys, dispatcher, description, device)
+    return hl.bind(keys, dispatcher, { description = description, device = device })
 end
 
 bind("CTRL + Q", hl.dsp.window.close(), "Closes (not kill) current window")
 bind("CTRL + SHIFT + 4", hl.dsp.exec_cmd(screenshotSelection), "Screen capture selection")
 bind("CTRL + SHIFT + 3", hl.dsp.exec_cmd(screenshotFullscreen), "Screen capture full screen")
 bind("SUPER + SPACE", hl.dsp.exec_cmd(applauncher), "Runs your application launcher (Cmd+Space)")
-bind("CTRL + SPACE", hl.dsp.exec_cmd(filemanager), "Opens your preferred file manager")
+bind("CTRL + SPACE", hl.dsp.exec_cmd(filemanager), "Opens your preferred file manager", exceptSofle)
 bind("SUPER + V", hl.dsp.exec_cmd(clipboard), "Opens clipboard manager (Ctrl+V)")
 bind("SUPER + K", hl.dsp.exec_cmd(keepassxc), "Opens KeePassXC search (Ctrl+K)")
 bind("SUPER + J", hl.dsp.exec_cmd(bitwarden), "Opens Bitwarden vault (Ctrl+J)")
 bind("SUPER + T", hl.dsp.exec_cmd(tailscale), "Opens Tailscale commands (Ctrl+T)")
 bind("SUPER + E", hl.dsp.exec_cmd(emoji), "Opens emoji picker (Ctrl+E)")
 bind("SUPER + Z", hl.dsp.exec_cmd(zed), "Opens Zed's recent projects (Ctrl+Z)")
-bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(terminal), "Opens your preferred terminal emulator")
+bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(terminal), "Opens your preferred terminal emulator", exceptSofle)
 
 -- Cmd+Tab → Alt+Tab → cycle windows
 bind(mainMod .. " + Tab", hl.dsp.window.cycle_next())
@@ -336,20 +337,20 @@ end
 -- Move active window to a workspace with mainMod + CTRL
 for _, w in ipairs(workspaceKeys) do
     bind(mainMod .. " + CTRL + " .. w.key, hl.dsp.window.move({ workspace = w.ws }),
-        "Move window and switch to workspace " .. w.label)
+        "Move window and switch to workspace " .. w.label, exceptSofle)
 end
 
 -- Same as above, but doesn't switch to the workspace
 for _, w in ipairs(workspaceKeys) do
     bind(mainMod .. " + SHIFT + " .. w.key, hl.dsp.window.move({ workspace = w.ws, follow = false }),
-        "Move window silently to workspace " .. w.label)
+        "Move window silently to workspace " .. w.label, exceptSofle)
 end
 
 -- ======= Workspace Actions =======
 
 -- Switch workspaces with mainMod
 for _, w in ipairs(workspaceKeys) do
-    bind(mainMod .. " + " .. w.key, hl.dsp.focus({ workspace = w.ws }), "Switch to workspace " .. w.label)
+    bind(mainMod .. " + " .. w.key, hl.dsp.focus({ workspace = w.ws }), "Switch to workspace " .. w.label, exceptSofle)
 end
 
 -- ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -416,7 +417,8 @@ hl.workspace_rule({ workspace = "f[1]", gaps_out = 0, gaps_in = -1 })
 
 -- Open desktop apps on their assigned workspaces without following them at
 -- login or after a game. A launched game still takes focus on H.
-rule({ class = [[^(steam)$]] }, { workspace = "name:G silent" })
+-- Both XWayland clients request activation after their windows open.
+rule({ class = [[^(steam)$]] }, { workspace = "name:G silent", focus_on_activate = false })
 -- Games go to H. Native games keep their own class (Slay the Spire 2's is
 -- "Slay the Spire 2"), so no class list covers them all. Steam sets
 -- SteamGameId in the environment of everything it launches, native or Proton,
@@ -439,21 +441,17 @@ end)
 rule({ class = [[^(steam_app_.*|gamescope)$]] }, { workspace = "name:H" })
 rule({ content = "game" }, { workspace = "name:H" })
 rule({ class = [[^(md.obsidian.Obsidian)$]] }, { workspace = "name:O silent" })
-rule({ class = [[^([Cc]ider)$]] }, { workspace = "name:S silent" })
+rule({ class = [[^sh\.cider\.cider$]] }, { workspace = "name:S silent" })
 -- KeePassXC's Wayland class is org.keepassxc.KeePassXC; the bare KeePassXC
 -- stays for older builds. As on the Mac, its floating windows (dialogs, which
 -- Hyprland floats before reading these rules) open where they are.
 rule({ class = [[^(org\.keepassxc\.KeePassXC|KeePassXC)$]], float = false }, { workspace = "name:K silent" })
 rule({ class = [[^(Bitwarden)$]] }, { workspace = "name:J silent" })
 rule({ class = [[^(com\.t3tools\.T3Code)$]] }, { workspace = "name:A silent" })
--- Codex, the chatgpt-desktop package (package.json openai-codex-electron, productName Codex,
--- desktopName chatgpt.desktop). Its class was not read from a live window, so match either name
--- in any case.
-rule({ class = [[^([Cc]hat[Gg][Pp][Tt]|[Cc]odex)$]] }, { workspace = "name:X silent" })
 rule({ class = [[^(TablePlus)$]] }, { workspace = "name:D silent" })
 rule({ class = [[^(org.localsend.localsend_app)$]] }, { workspace = "name:L silent" })
-rule({ class = [[^(BambuStudio)$]] }, { workspace = "name:B silent" })
-rule({ class = [[^(UltiMaker-Cura)$]] }, { workspace = "name:U silent" })
+rule({ class = [[^(BambuStudio)$]] }, { workspace = "name:B silent", focus_on_activate = false })
+rule({ class = [[^com/\.https://ultimaker\.UltiMaker-Cura$]] }, { workspace = "name:U silent" })
 rule({ class = [[^(dev.deedles.Trayscale)$]] }, { workspace = "name:T silent" })
 rule({ class = [[^(org.mozilla.thunderbird)$]] }, { workspace = "name:M silent" })
 rule({ class = [[^(org.cryptomator.launcher.Cryptomator\$MainApp)$]] }, { workspace = "name:F silent" })

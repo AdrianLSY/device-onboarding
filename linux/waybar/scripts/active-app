@@ -14,6 +14,14 @@ import socket
 import subprocess
 
 
+# Hardcoded overrides for apps whose window class doesn't match any desktop
+# entry's StartupWMClass or filename.
+OVERRIDES = {
+    "sh.cider.cider": "Cider",
+    "com/.https://ultimaker.ultimaker-cura": "UltiMaker Cura",
+}
+
+
 def read_entry(path):
     name = wm_class = None
     group = None
@@ -54,6 +62,8 @@ unknown = set()
 def app_name(window_class):
     global names
     key = window_class.lower()
+    if key in OVERRIDES:
+        return OVERRIDES[key]
     if key and key not in unknown and key not in names[0] and key not in names[1]:
         # Rescan once per new class, in case the app was installed after login.
         names = scan()
