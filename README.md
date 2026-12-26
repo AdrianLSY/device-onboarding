@@ -122,10 +122,10 @@ backups, no package reinstalls, and a clean `git status` in the repo.
   hands off to `setup.sh` inside Git Bash. Or, if Git Bash is already set up,
   clone to `~/.dotfiles` and run `./setup.sh` from Git Bash directly.
 
-### ChatGPT, Codex, OpenCode and T3 Code
+### ChatGPT, Codex, OpenCode, T3 Code and OpenBot
 
 The bootstrap installs OpenAI's and OpenCode's apps and terminal clients where
-each ships, and T3 Code's desktop app:
+each ships, T3 Code's desktop app, and on Linux OpenBot's:
 
 | Tool | macOS (`brew`) | Linux | Windows (`winget`) |
 | --- | --- | --- | --- |
@@ -134,8 +134,9 @@ each ships, and T3 Code's desktop app:
 | OpenCode desktop | `opencode-desktop` cask | `pacman/opencode-desktop` (Arch `extra`) | `Anomaly.OpenCode.Desktop` |
 | OpenCode terminal client | `opencode` formula | `pacman/opencode` (Arch `extra`) | `Anomaly.OpenCode` |
 | T3 Code desktop | `t3-code` cask | `yay/t3code-bin` (AUR repackaging of the official AppImage, the route T3 Code's README names) | `T3Tools.T3Code` |
+| OpenBot desktop | not installed | `yay/openbot-bin` (AUR repackaging of the official AppImage) | not installed |
 
-Four things to know:
+Five things to know:
 
 - `update` on macOS (and its hourly LaunchAgent) upgrades the `codex` cask with
   every other package, so its version moves by itself.
@@ -160,6 +161,9 @@ Four things to know:
   it only when it is behind winget's version (not checked for a copy installed
   from the GitHub release, which winget may not recognise). On Linux, update the
   AUR package with `yay`, as T3 Code's README says; the package is x86_64 only.
+- OpenBot (<https://openbot.run>) is under the PolyForm Noncommercial license, so
+  commercial use needs a paid one. It releases almost daily; `update` upgrades it
+  through `yay`.
 
 ### easyeda2kicad (LCSC parts for KiCad)
 
