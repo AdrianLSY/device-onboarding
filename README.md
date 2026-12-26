@@ -147,7 +147,7 @@ Four things to know:
   updaters; T3 Code checks its GitHub releases at launch and every four hours).
   Brew
   quits the app to swap it, so reopen it afterwards. On Linux, `update`'s
-  `pacman -Syyu` upgrades it with the `opencode` CLI it depends on. Windows
+  `pacman -Su` upgrades it with the `opencode` CLI it depends on. Windows
   has no scheduled update, so a newer winget release arrives on the next
   `./setup.sh`, and winget-pkgs can trail the cask (2.0.29 against 2.3.0 when
   this was written).
@@ -445,6 +445,28 @@ Never open keyd's socket (`/var/run/keyd.socket`) by hand: keyd 2.6.0 hangs,
 with every keyboard dead, when a client connects and closes without sending a
 whole message. Use the `keyd` command, and recover with
 `sudo systemctl restart keyd` (from SSH, or after replugging the keyboard).
+
+### NVIDIA driver and freezes (Linux)
+
+The RTX 3080 desktop froze solid every few days on NVIDIA's 620 driver, so
+`linux/setup/tweak/nvidia-580xx.sh` installs the 580 driver there instead
+(other machines are left alone). Reboot after it runs.
+
+`update` and `./setup.sh` never change the driver version. When a newer 580
+driver comes out they say so, and hold the kernels back with it, because
+CachyOS builds each kernel's driver modules for one driver version only. To take
+the new driver and kernels, run `sudo pacman -Syu`. Don't leave that for months:
+the kernels get no security fixes while they wait.
+
+`linux/setup/tweak/freeze-logging.sh` makes a freeze leave a trace, so the
+machine may now restart by itself about 20 seconds after locking up. Afterwards,
+look in:
+
+```bash
+sudo ls -R /var/lib/systemd/pstore   # kernel log saved at the moment it froze
+journalctl -b -1 -e                  # end of the log from the previous boot
+ls -t /tmp/Alacritty-*.log           # terminal windows, until the next reboot
+```
 
 ### VIA macro converter (macOS and Linux)
 

@@ -35,6 +35,7 @@ elif grep -qxF "Server = $OLD_SERVER" "$CONF"; then
 fi
 
 # -Syu rather than -Sy then -S: syncing the new repo's database without
-# upgrading would be a partial upgrade. The runner just ran -Syyu, so this
-# upgrades nothing else.
-sudo pacman -Syu --noconfirm cider
+# upgrading would be a partial upgrade. The runner just upgraded everything, so
+# this upgrades nothing else, bar an NVIDIA driver it held back: hold that too.
+mapfile -t HOLD < <(bash "$(dirname "${BASH_SOURCE[0]}")/.nvidia-hold.sh")
+sudo pacman -Syu --noconfirm "${HOLD[@]}" cider

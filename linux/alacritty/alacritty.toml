@@ -76,3 +76,10 @@ white = "#ffffff"
 bindings = [
     { key = "V", mods = "Control", action = "Paste" },
 ]
+
+# Keep each window's log (/tmp/Alacritty-<pid>.log) after it closes: windows have
+# been closing by themselves with nothing recorded. Info also notes a normal
+# exit, which tells one from a crash.
+[debug]
+persistent_logging = true
+log_level = "Info"

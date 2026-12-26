@@ -5,8 +5,9 @@ function update --description 'Refresh mirrors, update pacman/AUR/flatpak/user-l
 
     sudo cachyos-rate-mirrors
     sudo reflector --latest 20 --sort rate --protocol https --save /etc/pacman.d/mirrorlist
-    sudo pacman -Sy --noconfirm archlinux-keyring cachyos-keyring
-    sudo pacman -Syyu --noconfirm
+    sudo pacman -Syy --noconfirm archlinux-keyring cachyos-keyring
+    # The hold keeps the NVIDIA driver at the version installed.
+    sudo pacman -Su --noconfirm (bash $setup/pacman/.nvidia-hold.sh)
     PATH=/usr/bin:/bin yay -Sua --noconfirm --answerclean All --answerdiff None --answeredit None
     # The AUR packages linux/setup/yay lists that a CachyOS repo also builds:
     # -Sua skips them, so take the AUR's build when it is newer than the repo's.
