@@ -6,7 +6,9 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SELF="$(basename "$0")"
 
 echo "Updating pacman"
-sudo pacman -Syyu --noconfirm || true
+sudo pacman -Syy || true
+mapfile -t HOLD < <(bash "$DIR/.nvidia-hold.sh") # never changes the NVIDIA driver version
+sudo pacman -Su --noconfirm "${HOLD[@]}" || true
 
 echo "Starting pacman installs..."
 
